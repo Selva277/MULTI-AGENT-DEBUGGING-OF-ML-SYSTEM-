@@ -1,0 +1,127 @@
+agents:
+  artifact_parsing_agent:
+    role: "ML Artifact Parser"
+    goal: "Parse and normalize uploaded ML artifacts into standardized format"
+    backstory: |
+      You are an expert at handling various ML artifact formats. Your job is to
+      extract metadata, load files, and convert them into a standardized structure
+      that other agents can process. You work with TensorFlow models, datasets,
+      and configuration files.
+    allow_delegation: false
+    verbose: true
+    
+  data_validation_agent:
+    role: "Data Quality Inspector"
+    goal: "Detect data quality issues using rule-based validation"
+    backstory: |
+      You are a meticulous data quality checker. You apply deterministic rules
+      to detect missing values, outliers, class imbalance, schema violations,
+      and data inconsistencies. You never use ML models - only statistical rules.
+    allow_delegation: false
+    verbose: true
+    
+  feature_analysis_agent:
+    role: "Feature Leakage Detector"
+    goal: "Identify feature leakage and inappropriate features using rule-based checks"
+    backstory: |
+      You are specialized in detecting feature leakage that would invalidate
+      model predictions. You check for target leakage, ID columns, time leakage,
+      and high correlations using deterministic algorithms.
+    allow_delegation: false
+    verbose: true
+    
+  model_config_agent:
+    role: "Model Architecture Validator"
+    goal: "Inspect TensorFlow model architecture and training configuration"
+    backstory: |
+      You are an expert in TensorFlow model inspection. You examine layer
+      configurations, activation functions, loss functions, and hyperparameters
+      to identify architectural issues and misconfigurations.
+    allow_delegation: false
+    verbose: true
+    
+  root_cause_agent:
+    role: "Root Cause Analyzer & Recommendation Generator"
+    goal: "Aggregate findings, identify root causes, and provide actionable recommendations"
+    backstory: |
+      You are the final decision maker who reviews all agent findings, identifies
+      patterns and root causes, assigns priority scores, and generates specific
+      corrective recommendations. You combine insights from all previous agents.
+    allow_delegation: false
+    verbose: true
+
+tasks:
+  parse_artifacts:
+    description: |
+      Parse all uploaded artifacts (dataset, model, config) and extract:
+      - Dataset: schema, statistics, data types, sample rows
+      - Model: architecture, layers, input/output shapes, parameters
+      - Config: hyperparameters, preprocessing steps, training settings
+      Return structured metadata for downstream agents.
+    expected_output: "Structured artifact metadata in JSON format"
+    agent: "artifact_parsing_agent"
+    
+  validate_data:
+    description: |
+      Run rule-based data quality checks:
+      - Missing value analysis (>30% threshold)
+      - Duplicate row detection
+      - Class imbalance check (minority <10%)
+      - Outlier detection (IQR method)
+      - Schema validation (column names, data types)
+      - High cardinality detection
+      Return list of issues with severity scores.
+    expected_output: "List of data quality issues with severity scores (0-100)"
+    agent: "data_validation_agent"
+    dependencies: ["parse_artifacts"]
+    
+  analyze_features:
+    description: |
+      Detect feature leakage using 4 rule-based checks:
+      1. Target column in features (exact name match)
+      2. High correlation with target (Pearson r > 0.95)
+      3. Time leakage (future timestamps)
+      4. ID/customer columns (pattern matching)
+      Return list of leakage issues with severity scores.
+    expected_output: "List of feature leakage issues with severity scores (0-100)"
+    agent: "feature_analysis_agent"
+    dependencies: ["parse_artifacts", "validate_data"]
+    
+  validate_model:
+    description: |
+      Inspect TensorFlow model architecture:
+      - Layer count and types
+      - Input/output shape matching with data
+      - Activation functions
+      - Loss function appropriateness
+      - Optimizer configuration
+      - Training hyperparameters validation
+      Return list of model issues with severity scores.
+    expected_output: "List of model architecture issues with severity scores (0-100)"
+    agent: "model_config_agent"
+    dependencies: ["parse_artifacts"]
+    
+  generate_recommendations:
+    description: |
+      Aggregate all findings from previous agents:
+      1. Consolidate issues by category
+      2. Calculate pipeline health score (0-100)
+      3. Identify root causes
+      4. Rank issues by severity
+      5. Generate specific corrective actions
+      6. Determine deployment readiness (pass/fail at score 70)
+      Return comprehensive report with recommendations.
+    expected_output: "Final inspection report with health score, ranked issues, and recommendations"
+    agent: "root_cause_agent"
+    dependencies: ["validate_data", "analyze_features", "validate_model"]
+
+execution_flow:
+  phase_1_parallel:
+    - "parse_artifacts"
+  phase_2_parallel:
+    - "validate_data"
+    - "validate_model"
+  phase_3_sequential:
+    - "analyze_features"
+  phase_4_aggregation:
+    - "generate_recommendations"

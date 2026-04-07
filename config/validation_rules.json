@@ -1,0 +1,197 @@
+{
+  "data_quality_rules": {
+    "missing_values": {
+      "threshold": 0.3,
+      "severity_calculation": "percentage * 100",
+      "critical_if": "> 0.5",
+      "message": "Column '{column}' has {percentage:.1%} missing values"
+    },
+    "duplicate_rows": {
+      "threshold": 0.05,
+      "severity_calculation": "percentage * 80",
+      "critical_if": "> 0.2",
+      "message": "Dataset contains {count} duplicate rows ({percentage:.1%})"
+    },
+    "class_imbalance": {
+      "min_ratio": 0.1,
+      "severity_calculation": "(0.1 - ratio) * 800",
+      "critical_if": "< 0.05",
+      "message": "Severe class imbalance detected. Minority class: {percentage:.1%}"
+    },
+    "constant_columns": {
+      "severity": 60,
+      "message": "Column '{column}' has only one unique value"
+    },
+    "high_cardinality": {
+      "threshold": 50,
+      "severity": 40,
+      "message": "Column '{column}' has {cardinality} unique values (high cardinality)"
+    },
+    "outliers": {
+      "iqr_multiplier": 3.0,
+      "severity_calculation": "min(outlier_percentage * 2, 70)",
+      "message": "Column '{column}' has {count} outliers ({percentage:.1%})"
+    }
+  },
+  
+  "schema_rules": {
+    "column_name_validation": {
+      "patterns": {
+        "no_spaces": "^[^\\s]+$",
+        "no_special_chars": "^[a-zA-Z0-9_]+$",
+        "not_empty": ".+"
+      },
+      "severity": 50,
+      "message": "Invalid column name: '{column}'"
+    },
+    "data_type_consistency": {
+      "numeric_columns": ["int64", "float64", "int32", "float32"],
+      "categorical_columns": ["object", "category", "string"],
+      "datetime_columns": ["datetime64"],
+      "severity": 40,
+      "message": "Unexpected data type for column '{column}': {dtype}"
+    }
+  },
+  
+  "feature_leakage_rules": {
+    "target_in_features": {
+      "severity": 100,
+      "check_type": "exact_name_match",
+      "message": "CRITICAL: Target column '{target}' found in feature set"
+    },
+    "high_correlation": {
+      "threshold": 0.95,
+      "severity_calculation": "correlation * 100",
+      "critical_if": "> 0.98",
+      "message": "Feature '{feature}' has high correlation ({correlation:.3f}) with target"
+    },
+    "id_columns": {
+      "patterns": ["_id$", "^id$", "uuid", "key$", "^index$"],
+      "severity": 85,
+      "message": "Potential ID column detected: '{column}'"
+    },
+    "time_leakage": {
+      "severity": 95,
+      "check_type": "future_timestamps",
+      "message": "Future timestamps detected in column '{column}'"
+    },
+    "customer_identifiers": {
+      "patterns": ["customer", "user_id", "account", "client"],
+      "severity": 80,
+      "message": "Customer identifier column detected: '{column}'"
+    }
+  },
+  
+  "model_architecture_rules": {
+    "layer_count": {
+      "min": 1,
+      "max": 1000,
+      "severity": 70,
+      "message": "Unusual layer count: {count}"
+    },
+    "input_shape_mismatch": {
+      "severity": 100,
+      "message": "Model input shape {model_shape} doesn't match data shape {data_shape}"
+    },
+    "output_shape_mismatch": {
+      "severity": 100,
+      "message": "Model output shape {model_shape} doesn't match target shape {target_shape}"
+    },
+    "no_activation_final_layer": {
+      "severity": 60,
+      "message": "Final layer missing activation function"
+    },
+    "inappropriate_loss": {
+      "severity": 85,
+      "binary_classification": ["binary_crossentropy", "hinge"],
+      "multiclass_classification": ["categorical_crossentropy", "sparse_categorical_crossentropy"],
+      "regression": ["mse", "mae", "huber"],
+      "message": "Loss function '{loss}' may not be appropriate for {task_type}"
+    }
+  },
+  
+  "training_config_rules": {
+    "epochs": {
+      "min": 10,
+      "max": 500,
+      "recommended": [20, 200],
+      "severity": 30,
+      "message": "Epochs value {epochs} is outside recommended range"
+    },
+    "batch_size": {
+      "min": 1,
+      "max": 1024,
+      "recommended": [16, 128],
+      "severity": 25,
+      "message": "Batch size {batch_size} is unusual"
+    },
+    "learning_rate": {
+      "min": 1e-6,
+      "max": 0.1,
+      "recommended": [1e-4, 1e-2],
+      "severity": 40,
+      "message": "Learning rate {lr} is outside typical range"
+    },
+    "missing_optimizer": {
+      "severity": 50,
+      "message": "No optimizer specified in config"
+    },
+    "missing_loss": {
+      "severity": 60,
+      "message": "No loss function specified in config"
+    }
+  },
+  
+  "pipeline_config_rules": {
+    "missing_preprocessing": {
+      "severity": 40,
+      "message": "No preprocessing steps defined"
+    },
+    "missing_hyperparameters": {
+      "severity": 30,
+      "message": "No hyperparameters defined"
+    },
+    "scaling_not_applied": {
+      "severity": 35,
+      "recommended_for": ["neural_network", "svm", "knn"],
+      "message": "Feature scaling not applied (recommended for neural networks)"
+    },
+    "encoding_missing": {
+      "severity": 45,
+      "check_condition": "categorical_columns_present",
+      "message": "Categorical encoding not specified but categorical columns detected"
+    }
+  },
+  
+  "severity_scoring": {
+    "critical": {
+      "min": 80,
+      "action": "block_deployment",
+      "color": "#FF0000"
+    },
+    "high": {
+      "min": 60,
+      "max": 79,
+      "action": "requires_review",
+      "color": "#FF6600"
+    },
+    "medium": {
+      "min": 40,
+      "max": 59,
+      "action": "warning",
+      "color": "#FFA500"
+    },
+    "low": {
+      "min": 20,
+      "max": 39,
+      "action": "informational",
+      "color": "#FFFF00"
+    },
+    "info": {
+      "min": 0,
+      "max": 19,
+      "action": "note",
+      "color": "#00FF00"
+    }
+  }
+}
